@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>GPS Tracker Demo</title>
+
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+      }
+
+      #map {
+        height: 100vh;
+        width: 100%;
+      }
+
+      #status {
+        position: absolute;
+        top: 15px;
+        left: 15px;
+        z-index: 1000;
+        background: white;
+        padding: 10px;
+        border-radius: 8px;
+        font-family: Arial;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="status">
+      <b>WebSocket:</b>
+      <span id="connection">Connecting...</span>
+    </div>
+
+    <div id="map"></div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      const map = L.map("map").setView([23.8103, 90.4125], 13);
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+      }).addTo(map);
+
+      const marker = L.marker([23.8103, 90.4125]).addTo(map);
+
+      marker.bindPopup("GPS Device");
+
+      const path = [];
+
+      const polyline = L.polyline(path).addTo(map);
+
+      const status = document.getElementById("connection");
+
+      const ws = new WebSocket("ws://localhost:8081/ws");
+
+      ws.onopen = () => {
+        console.log("Connected");
+
+        status.innerHTML = "Connected";
+
+        ws.send(
+          JSON.stringify({
+            device_id: "123",
+          }),
+        );
+      };
+
+      ws.onmessage = (event) => {
+        console.log(event.data);
+
+        const gps = JSON.parse(event.data);
+
+        const latlng = [gps.latitude, gps.longitude];
+
+        marker.setLatLng(latlng);
+
+        map.panTo(latlng);
+
+        path.push(latlng);
+
+        polyline.setLatLngs(path);
+      };
+
+      ws.onclose = () => {
+        console.log("Disconnected");
+
+        status.innerHTML = "Disconnected";
+      };
+
+      ws.onerror = (err) => {
+        console.log(err);
+      };
+    </script>
+  </body>
+</html>
